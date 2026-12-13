@@ -27,8 +27,9 @@ data:
   # gpt-5.2-codex does NOT exist on this resource (404, "The API deployment for this
   # resource does not exist") — do not add it back.
   # So the value pick above is the one in the seat. astra stays in the allowlist,
-  # so /model reaches it for a job worth paying for — and its price is not
-  # published anywhere, which is its own argument against leaving it on by
+  # so /model reaches it for a job worth paying for — and at $8 / $40 per 1M
+  # input/output (gpt-6.2-astra, Azure retail prices, 2026-12-13) it is the most
+  # expensive model here, which is its own argument against leaving it on by
   # default.
   #
   # Verified before switching, on the production code path against the live
@@ -52,7 +53,11 @@ data:
   # each returned a function_call get_weather {"city":"Paris"} on /responses and
   # answered on /chat/completions. Both are in MODELS_RESPONSES_API below, so they
   # keep the hosted web search.
-  MODEL_ALLOWLIST: "gpt-6.1-sol,gpt-6-astra,gpt-6-luna,gpt-5.6-sol,gpt-5.6-terra,gpt-5.6-luna,gpt-5.4-nano,gpt-5.3-codex,gpt-5.1-codex-max,hf.co/unsloth/Qwen3.6-35B-A3B-GGUF:UD-IQ4_XS"
+  #
+  # gpt-6.2-astra replaced gpt-6-astra on 2026-12-13, checked the same way from this
+  # pod first: it answered, and returned a function_call get_weather
+  # {"city":"Paris, France"} on /responses. It is the choice /model offers in Telegram.
+  MODEL_ALLOWLIST: "gpt-6.1-sol,gpt-6.2-astra,gpt-6-luna,gpt-5.6-sol,gpt-5.6-terra,gpt-5.6-luna,gpt-5.4-nano,gpt-5.3-codex,gpt-5.1-codex-max,hf.co/unsloth/Qwen3.6-35B-A3B-GGUF:UD-IQ4_XS"
   # Deployments that must be called on /responses rather than /chat/completions.
   #
   # The codex family rejects /chat/completions outright: HTTP 400 "The requested
@@ -68,6 +73,7 @@ data:
   # lead is handed ~60 tools, so tools are not optional here and 'none' would throw
   # away the reasoning this model is worth having for. On /responses the same call
   # returns status=completed with function_call get_weather {"city":"Paris"}.
+  # gpt-6.2-astra, which replaced it, is routed here the same way.
   #
   # Leaving astra out of this list would therefore not fail loudly at startup — it
   # would fail on the first turn that needs a tool, which is every turn.
@@ -76,7 +82,7 @@ data:
   # Dockerfile task gpt-5.3-codex answered in 4.0s against 31.8s for gpt-5.6-sol,
   # got the read-only root filesystem right, and volunteered a /healthz endpoint
   # nobody asked for.
-  MODELS_RESPONSES_API: "gpt-6.1-sol,gpt-6-astra,gpt-6-luna,gpt-5.6-luna,gpt-5.3-codex,gpt-5.1-codex-max"
+  MODELS_RESPONSES_API: "gpt-6.1-sol,gpt-6.2-astra,gpt-6-luna,gpt-5.6-luna,gpt-5.3-codex,gpt-5.1-codex-max"
   # Tools Azure runs on its own side. web_search_preview is what lets the agent
   # read a page on the open internet — nothing in our own tool set can, so before
   # this "проверь вот эту страницу" was a request it could only decline.
